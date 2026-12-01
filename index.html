@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>GeoGebra - Logarithm Properties</title>
+  <style>
+    /* 全面採用 Times New Roman，背景為 GeoGebra 白色/淡灰工作區 */
+    body {
+      font-family: 'Times New Roman', Times, serif;
+      background-color: #f7f9fa;
+      margin: 0;
+      padding: 25px 15px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 90vh;
+      -webkit-user-select: none;
+      user-select: none;
+    }
+
+    /* 仿 GeoGebra 畫布邊框容器 */
+    .geogebra-container {
+      background: #ffffff;
+      max-width: 680px;
+      width: 100%;
+      border: 2px solid #b0bec5;
+      border-radius: 8px;
+      box-shadow: 0 4px 16px rgba(0,0,0,0.08);
+      padding: 30px 25px;
+      box-sizing: border-box;
+    }
+
+    /* 仿 GeoGebra 經典自訂 Checkbox */
+    .op-selector {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      margin-bottom: 30px;
+      font-size: 1.35rem;
+      color: #000000;
+    }
+
+    .ggb-checkbox-label {
+      display: inline-flex;
+      align-items: center;
+      cursor: pointer;
+      font-weight: normal;
+    }
+
+    /* 隱藏原生 radio/checkbox，換成 GeoGebra 風格方框 */
+    .ggb-checkbox-label input {
+      display: none;
+    }
+
+    .custom-box {
+      width: 22px;
+      height: 22px;
+      border: 2px solid #37474f;
+      background-color: #ffffff;
+      border-radius: 3px;
+      margin-right: 12px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: background-color 0.15s;
+      flex-shrink: 0;
+    }
+
+    /* 勾選時顯示綠色打勾 (仿 GeoGebra 勾號) */
+    .ggb-checkbox-label input:checked + .custom-box {
+      background-color: #ffffff;
+    }
+
+    .ggb-checkbox-label input:checked + .custom-box::after {
+      content: "";
+      width: 6px;
+      height: 12px;
+      border: solid #2e7d32;
+      border-width: 0 3px 3px 0;
+      transform: rotate(45deg);
+      margin-bottom: 3px;
+    }
+
+    /* Base 設置行 */
+    .base-row {
+      margin: 25px 0 20px 0;
+    }
+
+    /* Base 標籤用深綠色，輸入格用淺綠色，去圓角 */
+    .base-group {
+      display: inline-flex;
+      align-items: center;
+      font-size: 1.4rem;
+      color: #1b5e20; /* 深綠色 */
+      font-weight: bold;
+    }
+
+    /* 輸入框樣式：完全直角 (無圓角) */
+    input[type="number"] {
+      font-family: 'Times New Roman', Times, serif;
+      border-radius: 0px !important; 
+      color: #000000;
+      font-weight: bold;
+      text-align: center;
+      box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+      outline: none;
+    }
+
+    /* 真數 M 和 N 輸入框使用經典淡黃，尺寸調整至融入算式 */
+    .val-input {
+      background-color: #fff9c4; 
+      border: 2px solid #fbc02d;
+      width: 65px;
+      font-size: 1.6rem;
+      height: 38px;
+      margin: 0 4px;
+      vertical-align: middle;
+    }
+
+    .val-input:focus {
+      border-color: #f57f17;
+      background-color: #fff59d;
+    }
+
+    /* Base 底數輸入框為淺綠色 */
+    .base-input {
+      background-color: #e8f5e9; /* 淺綠色 */
+      border: 2px solid #81c784; /* 綠色邊框 */
+      width: 48px;
+      font-size: 1.3rem;
+      height: 34px;
+      margin-left: 6px;
+      color: #1b5e20; /* 深綠字體 */
+    }
+
+    .base-input:focus {
+      border-color: #2e7d32;
+      background-color: #c8e6c9;
+    }
+
+    /* 底數 (sub) 完美縮小，不影響整體行高 */
+    sub.math-base {
+      font-size: 0.55em !important;
+      font-weight: bold;
+      position: relative;
+      bottom: -0.3em;
+      margin-left: 1px;
+      margin-right: 1px;
+    }
+
+    .op-symbol {
+      padding: 0 6px;
+      font-weight: bold;
+    }
+
+    /* 3. 下方結果卡片：去圓角、白底黑框 (整合了公式輸入與結果) */
+    .result-card {
+      background-color: #ffffff; 
+      border: 2px solid #000000; 
+      border-radius: 0px !important; 
+      padding: 25px 20px;
+      text-align: center;
+      box-shadow: 0 4px 10px rgba(0,0,0,0.05);
+      margin-top: 15px;
+    }
+
+    .result-text {
+      font-size: 2.2rem;
+      font-weight: bold;
+      color: #000000;
+      letter-spacing: 0.5px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 4px;
+      line-height: 1.5;
+    }
+
+    /* 完美數學直式分數樣式 */
+    .fraction-container {
+      display: inline-flex;
+      flex-direction: column;
+      vertical-align: middle;
+      text-align: center;
+      font-size: 0.85em; 
+      line-height: 1.1;
+      padding: 0 4px;
+    }
+    .numerator {
+      border-bottom: 2.5px solid #000000; 
+      padding-bottom: 2px;
+      font-weight: bold;
+    }
+    .denominator {
+      padding-top: 2px;
+      font-weight: bold;
+    }
+  </style>
+</head>
+<body>
+
+<div class="geogebra-container">
+
+  <!-- 1. 仿 GeoGebra 剔選格 (綠勾方框) -->
+  <div class="op-selector">
+    <label class="ggb-checkbox-label">
+      <input type="radio" name="operation" value="add" checked onchange="updateFormula()">
+      <span class="custom-box"></span>
+      <span>Addition (log<sub>b</sub> M + log<sub>b</sub> N)</span>
+    </label>
+
+    <label class="ggb-checkbox-label">
+      <input type="radio" name="operation" value="sub" onchange="updateFormula()">
+      <span class="custom-box"></span>
+      <span>Subtraction (log<sub>b</sub> M − log<sub>b</sub> N)</span>
+    </label>
+  </div>
+
+  <!-- 2. 第一行：Base 設置區 -->
+  <div class="base-row">
+    <div class="base-group">
+      <span>Base <i>b</i> =</span>
+      <input type="number" id="baseInput" class="base-input" value="2" min="2" max="100" oninput="syncAndCalc()">
+    </div>
+  </div>
+
+  <!-- 3. 下方白底黑框結果卡片（輸入格直接融入其中） -->
+  <div class="result-card">
+    <div id="resultFormula" class="result-text">
+      <!-- 內容將由 JavaScript 動態生成，包含輸入格和最終化簡結果 -->
+    </div>
+  </div>
+
+</div>
+
+<script>
+  // 自動將小數精準轉換為網頁直式分數的 HTML 渲染器 (分母上限為 100)
+  function toFractionHTML(val) {
+    if (Number.isInteger(val)) return val.toString();
+    
+    const eps = 1.e-6;
+    for (let den = 1; den <= 100; den++) {
+      let num = Math.round(val * den);
+      if (Math.abs(val - num / den) < eps) {
+        if (den === 1) return num.toString();
+        return `<span class="fraction-container"><span class="numerator">${num}</span><span class="denominator">${den}</span></span>`;
+      }
+    }
+    return Number(val.toFixed(4)).toString();
+  }
+
+  function isFraction(str) {
+    return str.includes('fraction-container');
+  }
+
+  function syncAndCalc() {
+    updateFormula();
+  }
+
+  function updateFormula() {
+    const b = document.getElementById('baseInput').value || '?';
+    
+    // 獲取或創建輸入格元素，避免重構時丟失焦點
+    let mInput = document.getElementById('valM');
+    let nInput = document.getElementById('valN');
+    
+    // 如果尚未創建，則使用初始值
+    const mVal = mInput ? parseFloat(mInput.value) : 11;
+    const nVal = nInput ? parseFloat(nInput.value) : 2;
+    
+    const op = document.querySelector('input[name="operation"]:checked').value;
+    const opSymbol = (op === 'add') ? '+' : '−';
+
+    const resBox = document.getElementById('resultFormula');
+
+    // 生成嵌入輸入格的動態等式左邊
+    const leftHTML = `
+      <span>log</span><sub class="math-base">${b}</sub>
+      <input type="number" id="valM" class="val-input" value="${isNaN(mVal) ? '' : mVal}" min="0.001" step="any" oninput="updateFormula()">
+      
+      <span class="op-symbol">${opSymbol}</span>
+      
+      <span>log</span><sub class="math-base">${b}</sub>
+      <input type="number" id="valN" class="val-input" value="${isNaN(nVal) ? '' : nVal}" min="0.001" step="any" oninput="updateFormula()">
+    `;
+
+    // 檢查數值進行等式右邊的計算
+    if (!b || parseFloat(b) <= 0 || parseFloat(b) === 1 || isNaN(mVal) || mVal <= 0 || isNaN(nVal) || nVal <= 0) {
+      resBox.innerHTML = leftHTML + ` <span style="margin: 0 8px;">=</span> <span style='font-size:1.6rem; color:#d32f2f;'>?</span>`;
+      // 重新綁定事件，防止輸入格失焦
+      document.getElementById('valM').focus();
+      return;
+    }
+
+    let combinedVal;
+    if (op === 'add') {
+      combinedVal = mVal * nVal;
+    } else {
+      combinedVal = mVal / nVal;
+    }
+
+    let formattedCombined = toFractionHTML(combinedVal);
+    let displayCombined = isFraction(formattedCombined) ? `(${formattedCombined})` : formattedCombined;
+
+    // 將輸入框與動態計算出的右邊分數結果完美拼合
+    resBox.innerHTML = leftHTML + ` <span style="margin: 0 8px;">=</span> <span>log</span><sub class="math-base">${b}</sub> ${displayCombined}`;
+  }
+
+  // 初始載入
+  syncAndCalc();
+</script>
+
+</body>
+</html>
+
+
+
+
