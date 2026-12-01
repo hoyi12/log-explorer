@@ -32,6 +32,16 @@
       box-sizing: border-box;
     }
 
+    /* 網頁標題樣式 */
+    h2 {
+      margin-top: 0;
+      margin-bottom: 20px;
+      color: #000000;
+      text-align: center;
+      font-size: 1.8rem;
+      font-weight: bold;
+    }
+
     /* 仿 GeoGebra 經典自訂 Checkbox */
     .op-selector {
       display: flex;
@@ -112,7 +122,7 @@
     .val-input {
       background-color: #fff9c4; 
       border: 2px solid #fbc02d;
-      width: 65px;
+      width: 85px; /* 稍微加寬以容納長小數 */
       font-size: 1.6rem;
       height: 38px;
       margin: 0 4px;
@@ -155,7 +165,7 @@
       font-weight: bold;
     }
 
-    /* 3. 下方結果卡片：去圓角、白底黑框 (整合了公式輸入與結果) */
+    /* 下方結果卡片：去圓角、白底黑框 (整合了公式輸入與結果) */
     .result-card {
       background-color: #ffffff; 
       border: 2px solid #000000; 
@@ -177,6 +187,16 @@
       flex-wrap: wrap;
       gap: 4px;
       line-height: 1.5;
+    }
+
+    /* 動態紅色錯誤提示樣式 */
+    .error-hint {
+      font-size: 1.25rem;
+      color: #d32f2f;
+      font-weight: bold;
+      margin-top: 10px;
+      display: block;
+      text-align: center;
     }
 
     /* 完美數學直式分數樣式 */
@@ -204,7 +224,10 @@
 
 <div class="geogebra-container">
 
-  <!-- 1. 仿 GeoGebra 剔選格 (綠勾方框) -->
+  <!-- 頂部 Heading -->
+  <h2>Logarithm Property Explorer</h2>
+
+  <!-- 1. 仿 GeoGebra 剔選格 -->
   <div class="op-selector">
     <label class="ggb-checkbox-label">
       <input type="radio" name="operation" value="add" checked onchange="updateFormula()">
@@ -219,25 +242,39 @@
     </label>
   </div>
 
-  <!-- 2. 第一行：Base 設置區 -->
+  <!-- 2. Base 設置區 -->
   <div class="base-row">
     <div class="base-group">
       <span>Base <i>b</i> =</span>
-      <input type="number" id="baseInput" class="base-input" value="2" min="2" max="100" oninput="syncAndCalc()">
+      <input type="number" id="baseInput" class="base-input" value="2" min="2" max="100" oninput="updateFormula()">
     </div>
   </div>
 
-  <!-- 3. 下方白底黑框結果卡片（輸入格直接融入其中） -->
+  <!-- 3. 下方結果卡片 (輸入框固定在此，不會被銷毀重建) -->
   <div class="result-card">
-    <div id="resultFormula" class="result-text">
-      <!-- 內容將由 JavaScript 動態生成，包含輸入格和最終化簡結果 -->
+    <div class="result-text">
+      <span>log</span><sub class="math-base class-b">2</sub>
+      <input type="number" id="valM" class="val-input" value="5" min="0.001" step="any" oninput="updateFormula()">
+      
+      <span id="formulaOp" class="op-symbol">+</span>
+      
+      <span>log</span><sub class="math-base class-b">2</sub>
+      <input type="number" id="valN" class="val-input" value="3" min="0.001" step="any" oninput="updateFormula()">
+      
+      <span style="margin: 0 8px;">=</span>
+
+      <span>log</span><sub class="math-base class-b">2</sub>
+      <span id="finalResult">15</span>
     </div>
+    
+    <!-- 4. 用於動態顯示大於0或負數等學術錯誤提示的區塊 -->
+    <div id="errorBox" class="error-hint" style="display: none;"></div>
   </div>
 
 </div>
 
 <script>
-  // 自動將小數精準轉換為網頁直式分數的 HTML 渲染器 (分母上限為 100)
+  // 自動轉換直式分數的 HTML 渲染器
   function toFractionHTML(val) {
     if (Number.isInteger(val)) return val.toString();
     
@@ -256,45 +293,58 @@
     return str.includes('fraction-container');
   }
 
-  function syncAndCalc() {
-    updateFormula();
-  }
-
   function updateFormula() {
-    const b = document.getElementById('baseInput').value || '?';
+    const bInputStr = document.getElementById('baseInput').value;
+    const mStr = document.getElementById('valM').value;
+    const nStr = document.getElementById('valN').value;
     
-    // 獲取或創建輸入格元素，避免重構時丟失焦點
-    let mInput = document.getElementById('valM');
-    let nInput = document.getElementById('valN');
+    const b = bInputStr || '?';
     
-    // 如果尚未創建，則使用初始值
-    const mVal = mInput ? parseFloat(mInput.value) : 11;
-    const nVal = nInput ? parseFloat(nInput.value) : 2;
-    
+    // 1. 更新算式中所有的底數文字（同步至所有標記為 .class-b 的 sub 標籤）
+    const bLabels = document.querySelectorAll('.class-b');
+    bLabels.forEach(label => {
+      label.textContent = b;
+    });
+
+    // 2. 更新運算符號
     const op = document.querySelector('input[name="operation"]:checked').value;
     const opSymbol = (op === 'add') ? '+' : '−';
+    document.getElementById('formulaOp').textContent = opSymbol;
 
-    const resBox = document.getElementById('resultFormula');
+    const resultSpan = document.getElementById('finalResult');
+    const errorBox = document.getElementById('errorBox');
 
-    // 生成嵌入輸入格的動態等式左邊
-    const leftHTML = `
-      <span>log</span><sub class="math-base">${b}</sub>
-      <input type="number" id="valM" class="val-input" value="${isNaN(mVal) ? '' : mVal}" min="0.001" step="any" oninput="updateFormula()">
-      
-      <span class="op-symbol">${opSymbol}</span>
-      
-      <span>log</span><sub class="math-base">${b}</sub>
-      <input type="number" id="valN" class="val-input" value="${isNaN(nVal) ? '' : nVal}" min="0.001" step="any" oninput="updateFormula()">
-    `;
+    // 預先重設錯誤提示與結果
+    errorBox.style.display = 'none';
+    errorBox.textContent = '';
 
-    // 檢查數值進行等式右邊的計算
-    if (!b || parseFloat(b) <= 0 || parseFloat(b) === 1 || isNaN(mVal) || mVal <= 0 || isNaN(nVal) || nVal <= 0) {
-      resBox.innerHTML = leftHTML + ` <span style="margin: 0 8px;">=</span> <span style='font-size:1.6rem; color:#d32f2f;'>?</span>`;
-      // 重新綁定事件，防止輸入格失焦
-      document.getElementById('valM').focus();
+    // A. 處理暫時的輸入未完成狀態（如只輸入小數點，或刪光為空）
+    if (bInputStr === '' || mStr === '' || nStr === '') {
+      resultSpan.innerHTML = "<span style='font-size:1.6rem; color:#d32f2f;'>?</span>";
       return;
     }
 
+    const bVal = parseFloat(bInputStr);
+    const mVal = parseFloat(mStr);
+    const nVal = parseFloat(nStr);
+
+    // B. 底數 b 的數學邊界條件檢查
+    if (isNaN(bVal) || bVal <= 0 || bVal === 1) {
+      resultSpan.innerHTML = "<span style='font-size:1.6rem; color:#d32f2f;'>?</span>";
+      errorBox.style.display = 'block';
+      errorBox.innerHTML = "⚠️ Error: Base <i>b</i> must be strictly positive and not equal to 1!";
+      return;
+    }
+
+    // C. 真數 M 和 N 的數學邊界條件檢查 (0 或 負數 報錯提示)
+    if (isNaN(mVal) || mVal <= 0 || isNaN(nVal) || nVal <= 0) {
+      resultSpan.innerHTML = "<span style='font-size:1.6rem; color:#d32f2f;'>?</span>";
+      errorBox.style.display = 'block';
+      errorBox.innerHTML = "⚠️ Error: <i>M</i> and <i>N</i> must be strictly positive (greater than 0)!";
+      return;
+    }
+
+    // D. 正常進行對數合併運算
     let combinedVal;
     if (op === 'add') {
       combinedVal = mVal * nVal;
@@ -305,17 +355,16 @@
     let formattedCombined = toFractionHTML(combinedVal);
     let displayCombined = isFraction(formattedCombined) ? `(${formattedCombined})` : formattedCombined;
 
-    // 將輸入框與動態計算出的右邊分數結果完美拼合
-    resBox.innerHTML = leftHTML + ` <span style="margin: 0 8px;">=</span> <span>log</span><sub class="math-base">${b}</sub> ${displayCombined}`;
+    // 僅更新結果的 HTML，輸入框保持不變且鎖定焦點
+    resultSpan.innerHTML = displayCombined;
   }
 
-  // 初始載入
-  syncAndCalc();
+  // 初始計算
+  updateFormula();
 </script>
 
 </body>
 </html>
-
 
 
 
